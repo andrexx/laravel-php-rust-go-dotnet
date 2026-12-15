@@ -1,0 +1,16 @@
+**
+!go/
+!go/package.json
+!go/package-lock.json
+!go/tsconfig.json
+!go/vite.config.ts
+!go/resources/
+!go/resources/**
+!go/public/
+!go/public/favicon.ico
+!dotnet/
+!dotnet/**
+dotnet/bin/
+dotnet/obj/
+dotnet/storage/
+dotnet/tests/

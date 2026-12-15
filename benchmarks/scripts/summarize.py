@@ -6,8 +6,14 @@ import statistics
 import sys
 from pathlib import Path
 
-APPS = ["rust", "go", "php", "php-octane"]
-LABELS = {"rust": "Rust", "go": "Go", "php": "PHP (FrankenPHP)", "php-octane": "PHP (Octane)"}
+APPS = ["dotnet", "rust", "go", "php", "php-octane"]
+LABELS = {
+    "dotnet": "ASP.NET Core MVC",
+    "rust": "Rust",
+    "go": "Go",
+    "php": "PHP (FrankenPHP)",
+    "php-octane": "PHP (Octane)",
+}
 UNITS = {"B": 1 / 1024**2, "KiB": 1 / 1024, "MiB": 1, "GiB": 1024}
 
 

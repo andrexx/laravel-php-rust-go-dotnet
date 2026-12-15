@@ -41,3 +41,10 @@ storage/*.key
 .idea/
 .vscode/
 *.swp
+
+# .NET
+/dotnet/bin/
+/dotnet/obj/
+/dotnet/storage/
+/dotnet/tests/bin/
+/dotnet/tests/obj/

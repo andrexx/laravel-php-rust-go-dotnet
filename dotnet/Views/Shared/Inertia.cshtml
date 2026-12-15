@@ -1,0 +1,25 @@
+@model Chirper.Web.InertiaDocument
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Chirper</title>
+    <link rel="icon" href="/favicon.ico">
+    <link rel="preconnect" href="https://fonts.bunny.net">
+    <link rel="stylesheet" href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600|instrument-serif:400,400i">
+    @foreach (var style in Model.Files.Styles)
+    {
+        <link rel="stylesheet" href="@style">
+    }
+    @foreach (var script in Model.Files.Preloads)
+    {
+        <link rel="modulepreload" href="@script">
+    }
+    <script type="module" src="@Model.Files.Script"></script>
+</head>
+<body class="antialiased">
+    <script data-page="app" type="application/json">@Html.Raw(Model.PageJson)</script>
+    <div id="app"></div>
+</body>
+</html>

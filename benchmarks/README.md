@@ -1,8 +1,62 @@
 # Benchmarks
 
-Load tests and build timings for the three Chirper apps, run on one machine in Docker so each server gets the same CPUs, memory and database.
+Load tests and build timings for Chirper. Each comparison runs its servers one at a time on the same machine in Docker.
 
-## Method
+## ASP.NET Core MVC, Rust, and Go
+
+The three-app run uses ASP.NET Core MVC 11.0.1, Laravel for Rust 0.1.3, and Laravel for Go 0.2.0. It uses the same authenticated HTML feed and JSON post workload as the original harness. The harness checks that the full HTML response embeds all 50 seeded chirps before warming up each server.
+
+The MVC app reuses the registration, login, and feed React pages from the Go app. All three apps reach the database through their framework's model layer: EF Core in the MVC app, and the Eloquent-style models of Laravel for Rust and Go. Each loads the feed by eager-loading every chirp's author, and loads whole rows into model objects before shaping the page props. EF Core fetches the authors with a `JOIN` in the same query; Rust and Go fetch them with a second query.
+
+All three apps do the same session work on each authenticated request. They read the session, load the user, and write the session back: in database mode as an update of the indexed `sessions` row, in cookie mode as a re-encrypted cookie. Each response also carries a fresh `XSRF-TOKEN` cookie. With one shared login, database-mode connections contend on that one row.
+
+Each app has at most 10 Postgres connections. Rust and Go use 10 by default; the harness caps Npgsql, whose default is 100, with `MaxPoolSize=10`. With 100 allowed, all 50 load connections reached Postgres and queued on the shared session row, which halved the MVC app's database-session throughput.
+
+Build all three images from the repository root. The commands use oha in Docker and work on macOS with OrbStack and on Linux:
+
+```bash
+docker build -t chirper-rust:bench rust
+docker build -t chirper-go:bench go
+docker build -f dotnet/Dockerfile -t chirper-dotnet:bench .
+
+for sessions in cookie database; do
+    BENCH_APPS=dotnet,rust,go DATABASE=postgres SESSION_DRIVER="$sessions" \
+        DURATION=10s LOAD_CPUS=8-11 LOAD_IMAGE=ghcr.io/hatoo/oha:1.17.0 \
+        benchmarks/scripts/run.sh 3
+done
+```
+
+The example gives the app CPUs 2–3, Postgres CPUs 4–5 and oha CPUs 8–11. Adjust these CPU sets for the Docker host. `DATABASE=sqlite` uses SQLite. `LOAD_IMAGE` uses one shared login and drives traffic over the Docker bridge.
+
+### December 14, 2026 results
+
+Apple M4 Pro, ARM64 Docker through OrbStack, and Postgres 18.7. Each server had two vCPUs and 512 MiB, and at most 10 Postgres connections. Each figure is the median of three 10-second trials at 50 connections. The authenticated trials used one shared login.
+
+| Sessions | Workload (requests/s) | ASP.NET Core MVC | Laravel Rust | Laravel Go |
+|---|---|---:|---:|---:|
+| Cookie | Authenticated feed | 11,718 | 8,069 | 5,353 |
+| Cookie | Insert and redirect | 6,681 | 9,716 | 6,142 |
+| Database | Authenticated feed | 1,857 | 2,174 | 2,103 |
+| Database | Insert and redirect | 1,183 | 1,139 | 1,495 |
+
+With cookie sessions, the MVC app served the feed about 45% faster than Rust, and Rust led inserts by about 45%. With database sessions, the shared session row limits all three apps. Rust and Go served the feed about 15% faster than the MVC app, and the insert results varied more between trials than between apps. The MVC app used the most memory, about 190–220 MiB at peak against Rust's 39 MiB and Go's 25 MiB, and took about 630 ms to start against about 200 ms.
+
+The [cookie-session report](results/postgres/2026-12-14-184408-postgres-cookie-sessions/summary.md) and [database-session report](results/postgres/2026-12-14-185334-postgres-database-sessions/summary.md) contain latency, memory, startup, CPU, and the small JSON endpoint results. Each round includes the raw oha data.
+
+#### EF Core compared with hand-written SQL
+
+An earlier version of the MVC app used hand-written ADO.NET queries: a `JOIN` that read only the six columns the feed shows, and single-statement updates and deletes. It ran on the same machine and harness earlier the same day. Those result folders are not kept in the repository.
+
+| Sessions | Workload (requests/s) | ADO.NET | EF Core |
+|---|---|---:|---:|
+| Cookie | Authenticated feed | 15,176 | 11,718 |
+| Cookie | Insert and redirect | 7,029 | 6,681 |
+| Database | Authenticated feed | 1,988 | 1,857 |
+| Database | Insert and redirect | 1,382 | 1,183 |
+
+EF Core cost about 23% of feed throughput with cookie sessions, where the app does the most work per request. It also raised start-up time from about 340 ms to 630 ms and idle memory from 65 MiB to 80 MiB. With database sessions, the differences are within the spread between trials.
+
+## Original Laravel benchmark method
 
 `scripts/run.sh` starts one server at a time in its production image (the `Dockerfile` in each app folder), pinned to two CPUs with 512 MB of memory and a fresh database: SQLite by default, or with `DATABASE=postgres` a new Postgres 18 container on two CPUs of its own (default settings, 1 GB). The load generator, [oha](https://github.com/hatoo/oha), runs on separate CPUs, or with `LOAD_HOST` on another machine over the LAN. For each server it:
 

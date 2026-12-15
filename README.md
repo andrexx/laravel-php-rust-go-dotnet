@@ -1,6 +1,6 @@
-# Chirper, three ways: Laravel PHP, Laravel for Rust and Laravel for Go
+# Chirper on Laravel and ASP.NET Core MVC
 
-The same small Chirper app built three times: once in Laravel (PHP), once in Laravel for Rust and once in Laravel for Go. All three use identical React + Inertia + TypeScript + Tailwind pages and the same routes, validation rules, policy, props and tests, so the only real difference is the backend.
+Chirper runs on Laravel (PHP), Laravel for Rust, Laravel for Go, and ASP.NET Core MVC on .NET 11. The Laravel apps share the React + Inertia + TypeScript + Tailwind pages, and the MVC app reuses the Go app’s registration, login, and feed pages.
 
 Users register, log in, post chirps of up to 255 characters, and edit or delete their own. Everyone sees one shared feed.
 
@@ -12,23 +12,26 @@ This is the companion repo for the video: VIDEO LINK COMING SOON.
 php/         Laravel 13 (PHP) with Inertia + React
 rust/        Laravel for Rust (crate laravel-rust 0.1.3, beta)
 go/          Laravel for Go (module go.laravel.com v0.2.0, beta)
-SPEC.md      how the three apps line up, piece by piece
+dotnet/      ASP.NET Core MVC on .NET 11 with Inertia + React
+SPEC.md      how the three Laravel apps line up, piece by piece
 benchmarks/  load tests and build timings
 ```
 
 ## Prerequisites
 
-- Node 24 and npm for all three frontends.
+- Node 24 and npm to build the Laravel frontends locally.
 - PHP app: PHP 8.3+ with the `pdo_sqlite` extension, and Composer. [php.new](https://php.new) installs both.
 - Rust app: Rust stable.
 - Go app: Go 1.27+.
 - The Laravel CLI for the Rust and Go apps (see the [Laravel for Rust](https://laravel.com/rust/docs/installation) and [Laravel for Go](https://laravel.com/go/docs/installation) installation guides). Without it, `cargo run -- <command>` and `go run . <command>` work in place of `laravel <command>`.
 
-All three use SQLite by default, so there's no database server to set up. Postgres works too; see [Using Postgres](#using-postgres-instead-of-sqlite).
+All four implementations use SQLite by default. Each one also supports Postgres.
 
 ## Running each app
 
-Each app is self-contained. Copy its `.env.example` to `.env`, install dependencies, generate a key, migrate, seed, and start the dev server. The seeded login is `test@example.com` / `password`. The dev ports differ, so all three can run at once.
+See the [ASP.NET Core MVC quick start](dotnet/README.md) for the .NET app.
+
+Each Laravel app is self-contained. Copy its `.env.example` to `.env`, install dependencies, generate a key, migrate, seed, and start the dev server. The seeded login is `test@example.com` / `password`. The dev ports differ, so all three can run at once.
 
 PHP:
 
@@ -56,7 +59,7 @@ laravel dev            # http://localhost:8002
 
 ## Using Postgres instead of SQLite
 
-Each app also includes the Postgres driver. Create an empty database, point the app at it in `.env`, then migrate and seed as above:
+Each Laravel app also includes the Postgres driver. Create an empty database, point the app at it in `.env`, then migrate and seed as above:
 
 - PHP: `DB_CONNECTION=pgsql`, `DB_HOST=127.0.0.1`, `DB_PORT=5432`, `DB_DATABASE=chirper`, `DB_USERNAME=postgres`, `DB_PASSWORD=`
 - Rust: `DB_CONNECTION=postgres` and `DATABASE_URL=postgres://postgres@127.0.0.1/chirper`
@@ -66,7 +69,7 @@ PHP needs the `pdo_pgsql` extension. The Docker images in each app folder includ
 
 ## Running the tests
 
-Each app has the same 15 feature tests. Run the setup above first, so each app has a `.env` with a key.
+Each Laravel app has the same 15 feature tests. Run the setup above first, so each app has a `.env` with a key.
 
 ```bash
 cd php && npm run build && php artisan test
@@ -82,6 +85,12 @@ cd go && go test ./...
 
 The PHP suite needs the frontend built first, because its page tests read Vite's manifest.
 
+The ASP.NET Core MVC app has the same 15 tests plus checks of the Laravel behavior it reproduces (CSRF, cookies, sessions, validation). It needs only the .NET 11 SDK; each test uses its own temporary SQLite database and a stand-in Vite manifest.
+
+```bash
+cd dotnet && dotnet test --project tests
+```
+
 ## Things to know
 
 - Laravel for Rust and Laravel for Go are in beta, so their APIs may change.
@@ -90,7 +99,7 @@ The PHP suite needs the frontend built first, because its page tests read Vite's
 
 ## Benchmarks
 
-See [benchmarks/](benchmarks/) for load tests and build timings across all three apps.
+See the [ASP.NET Core MVC, Rust, and Go benchmark](benchmarks/README.md#aspnet-core-mvc-rust-and-go) and the [original Laravel benchmarks](benchmarks/README.md#results).
 
 ## License
 
